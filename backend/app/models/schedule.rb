@@ -1,6 +1,7 @@
 class Schedule < ApplicationRecord
+  has_many :appointments, dependent: :destroy
+
   validates :date, presence: true, uniqueness: true
-  validates :appointments, presence: true
 
   def self.find_for_date!(date_string)
     find_by!(date: date_string)
@@ -15,15 +16,11 @@ class Schedule < ApplicationRecord
   end
 
   def replace_appointments(appointment_values)
-    records = Array(appointment_values).map { |value| coerce_appointment(value) }
-    self.appointments = records.map(&:to_h)
-    save!
-    self
+    raise NotImplementedError
   end
 
   def remove_appointment!(appointment_id)
-    appointments = appointments.reject { |appointment| appointment["id"] == appointment_id }
-    save!
+    appointments.find_by(external_id: appointment_id)&.destroy!
     self
   end
 

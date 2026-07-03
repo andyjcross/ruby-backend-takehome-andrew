@@ -57,7 +57,7 @@ module Api
     def schedule_payload(schedule)
       {
         date: schedule.date.to_s,
-        appointments: schedule.appointments
+        appointments: schedule.appointments.map(&:to_h)
       }
     end
   end

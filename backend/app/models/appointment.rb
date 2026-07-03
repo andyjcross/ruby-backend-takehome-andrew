@@ -1,12 +1,8 @@
-class Appointment
-  attr_reader :id, :pet_name, :pet_type, :time
+class Appointment < ApplicationRecord
+  belongs_to :schedule
 
-  def initialize(id:, pet_name:, pet_type:, time:)
-    @id = id
-    @pet_name = pet_name
-    @pet_type = pet_type
-    @time = time
-  end
+  validates :external_id, presence: true, uniqueness: true
+  validates :pet_name, :pet_type, :time, presence: true
 
   def self.from_upstream(raw)
     raise NotImplementedError
