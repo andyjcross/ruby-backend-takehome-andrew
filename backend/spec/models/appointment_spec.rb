@@ -50,4 +50,23 @@ RSpec.describe Appointment, type: :model do
       end
     end
   end
+
+  describe "#to_h" do
+    let(:appointment) do
+      described_class.new(
+        external_id: "b7f0f5e2-4a5f-4d3f-9c2a-1234567890ab",
+        pet_name: "Briar",
+        pet_type: "Hedgehog",
+        time: "12:30 PM"
+      )
+    end
+
+    it "returns the API response shape the React app consumes" do
+      expect(appointment.to_h).to eq(
+        id: "b7f0f5e2-4a5f-4d3f-9c2a-1234567890ab",
+        pet: { name: "Briar", type: "Hedgehog" },
+        time: "12:30 PM"
+      )
+    end
+  end
 end

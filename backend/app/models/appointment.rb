@@ -18,6 +18,10 @@ class Appointment < ApplicationRecord
   end
 
   def to_h
-    raise NotImplementedError
+    {
+      id: external_id,
+      pet: { name: pet_name, type: pet_type },
+      time: time
+    }
   end
 end
