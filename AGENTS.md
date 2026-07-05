@@ -323,17 +323,6 @@ Not configured yet. Recommended:
 - **Backend:** `rubocop` + `rubocop-rails` (add `rubocop-rspec` once specs land). Wire as `bundle exec rubocop`.
 - **Frontend:** ESLint (`eslint-plugin-react`, `eslint-plugin-react-hooks`) + Prettier. Wire as `npm run lint` from the root package.
 
-## Known incomplete / buggy code
-
-Do **not** cargo-cult from these — they are stubs or known bugs from the README task list:
-
-- `Api::SchedulesController#update` currently writes to `Date.current`, ignoring the viewed date — this is **task 5**, the persistence bug.
-- `Api::SchedulesController#destroy` returns `501 Not Implemented` — **task 3**.
-- `ScheduleSeeder#call` — **task 2**.
-- `Schedule#replace_appointments`, `Schedule#appointment_records` — **task 4**.
-- `Appointment.from_storage`, `Appointment#to_h` — remainder of **task 4**.
-
-See the task table in [`README.md`](README.md#heres-what-you-need-to-do) for scope.
 
 ## Pull request conventions
 

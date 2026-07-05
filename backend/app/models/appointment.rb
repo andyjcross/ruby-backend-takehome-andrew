@@ -14,7 +14,12 @@ class Appointment < ApplicationRecord
   end
 
   def self.from_storage(raw)
-    raise NotImplementedError
+    new(
+      external_id: raw["id"],
+      pet_name: raw.dig("pet", "name"),
+      pet_type: raw.dig("pet", "type"),
+      time: raw["time"]
+    )
   end
 
   def to_h

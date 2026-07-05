@@ -51,6 +51,30 @@ RSpec.describe Appointment, type: :model do
     end
   end
 
+  describe ".from_storage" do
+    let(:raw) do
+      {
+        "id" => "abc-123",
+        "pet" => { "name" => "Briar", "type" => "Hedgehog" },
+        "time" => "12:30 PM"
+      }
+    end
+
+    it "returns an unpersisted Appointment" do
+      appointment = described_class.from_storage(raw)
+      expect(appointment).to be_a(Appointment)
+      expect(appointment).to be_new_record
+    end
+
+    it "maps id → external_id, pet.name → pet_name, pet.type → pet_type, and time verbatim" do
+      appointment = described_class.from_storage(raw)
+      expect(appointment.external_id).to eq("abc-123")
+      expect(appointment.pet_name).to eq("Briar")
+      expect(appointment.pet_type).to eq("Hedgehog")
+      expect(appointment.time).to eq("12:30 PM")
+    end
+  end
+
   describe "#to_h" do
     let(:appointment) do
       described_class.new(

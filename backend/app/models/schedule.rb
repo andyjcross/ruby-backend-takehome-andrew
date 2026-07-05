@@ -16,7 +16,26 @@ class Schedule < ApplicationRecord
   end
 
   def replace_appointments(appointment_values)
-    raise NotImplementedError
+    # requires_new: true forces a savepoint so the delete is atomic with the
+    # subsequent inserts — otherwise a nested `transaction` joins the outer
+    # transaction and the delete isn't undone when a later `save!` raises.
+    #
+    # We delete via `Appointment.where(...)` rather than `appointments.delete_all`
+    # so the collection proxy's in-memory `target` is left untouched. Rails' savepoint
+    # rollback restores the DB but does NOT restore the Ruby-side target, and Rails 7's
+    # `pluck` reads from `target` when the association is loaded — which would leave
+    # the caller seeing an empty collection after a rolled-back failure.
+    transaction(requires_new: true) do
+      save! if new_record?
+      Appointment.where(schedule_id: id).delete_all
+      appointment_values.each do |value|
+        appointment = coerce_appointment(value)
+        appointment.schedule = self
+        appointment.save!
+      end
+      appointments.reload
+      self
+    end
   end
 
   def remove_appointment!(appointment_id)

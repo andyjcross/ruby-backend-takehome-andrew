@@ -25,7 +25,7 @@ module Api
         return
       end
 
-      schedule = Schedule.find_or_initialize_by(date: Date.current)
+      schedule = Schedule.find_or_initialize_by(date: date)
       schedule.replace_appointments(appointments)
       render json: schedule_payload(schedule)
     end
