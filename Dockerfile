@@ -41,6 +41,8 @@ COPY --from=frontend /app/backend/public/frontend ./public/frontend
 COPY bin/docker-entrypoint /usr/local/bin/
 RUN chmod +x /usr/local/bin/docker-entrypoint
 
+RUN mkdir -p tmp/pids
+
 EXPOSE 3000
 
 ENTRYPOINT ["docker-entrypoint"]
