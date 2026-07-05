@@ -1,0 +1,71 @@
+As an expert web software developer, examine the codebase and write an
+AGENTS.md outlining best practices for contributing to both the backend and
+frontend. Follow existing examples in the code as well as industry best
+practices for code organization, testing, performance, and security.
+
+---
+
+For task 1 we need to implement
+backend/app/services/pet_pocketbook/client.rb. fetch_schedule should fetch
+json from the UPSTREAM_URL, sending the result of the api_key method as the
+query param 'api_key'.
+If there are any http-level errors, raise an UpstreamError instance with a
+descriptive message.
+fetch_schedule should return an array of unpersisted Appointment objects
+where each is populated from a row from the json array.
+
+---
+
+Implement Appointment::from_upstream since we're calling it now
+
+---
+
+Install rspec and write unit tests for the
+backend/app/services/pet_pocketbook/client.rb and the Appointment method. Add
+ a section to AGENTS.md about using rspec to test the Rails app using typical
+ rspec idioms.
+
+---
+
+For task 2, implement ScheduleSeeder. Create a Schedule for the given date if
+ it doesn't exist. If it does exist, return the existing one. After creating
+a new Schedule, create associated Appointment records using the result of
+calling PetPocketbook::Client.
+
+---
+
+1. Yes handle that exception by returning the existing one.
+2. Yes add the spec.
+
+---
+
+Give me the one-line command to run the specs
+
+---
+
+Implement Appointment::to_h so we can serialize a full Schedule for
+consumption by the react app
+
+---
+
+Implement Schedule::appointment_records by mapping to_h on each appointment,
+and add a spec for it
+
+---
+
+Yes make the change
+
+---
+
+Yes
+
+---
+
+Implement task 5 - the schedules update endpoint needs
+Schedule::replace_appointments to be filled in and spec'd.
+
+---
+
+The update action returns an empty list of appointments which causes the
+calendar to clear out. Do we need to reload the appointments association
+after doing the update and before serializing the payload?
