@@ -220,20 +220,101 @@ JavaScript, not TypeScript. Functional components + hooks only. Component files 
 - `encodeURIComponent` every path segment and query value in `api.js`.
 - No secrets belong in the frontend bundle. The upstream API key is server-side only.
 
-## Testing (aspirational — no suite exists yet)
+## Backend testing (RSpec)
 
-There is no test framework wired up. The pure-function services and the parameterized mutation hook are already very test-friendly — this is cheap to add and should be an early PR.
+RSpec is wired up. Current coverage: `PetPocketbook::Client#fetch_schedule` and `Appointment.from_upstream`. Everything else is still aspirational — add specs as you implement each task.
 
-**Backend — RSpec + FactoryBot + WebMock.**
-- Start with `ScheduleAppointmentValidator` (pure, table-driven — a dozen input/output pairs).
-- Then `ScheduleSeeder` — inject a fake client to avoid real HTTP.
-- Then request specs for each `Api::SchedulesController` action, covering the 4xx and 5xx paths (`UpstreamError` → 502, validator failure → 400, missing date → 400).
+### Running
 
-**Frontend — Vitest + React Testing Library + MSW.**
+```bash
+cd backend
+bundle exec rspec                                 # whole suite
+bundle exec rspec spec/services/pet_pocketbook    # a subtree
+bundle exec rspec spec/models/appointment_spec.rb:12  # a single line
+```
+
+If your Postgres isn't reachable at `postgres:postgres@localhost:5432/petpocketbook_test`, override with `DATABASE_TEST_URL`, e.g. `DATABASE_TEST_URL="postgres:///petpocketbook_test?host=/tmp&user=$USER"`. The unit specs currently in the tree don't hit the DB, but `rails_helper` calls `maintain_test_schema!` and needs a connection.
+
+### Layout
+
+```
+backend/spec/
+├── .rspec              # --require spec_helper, --format documentation, --color
+├── spec_helper.rb      # RSpec-only config; loaded by every spec
+├── rails_helper.rb     # Rails + WebMock config; require this to touch AR/routes
+├── support/            # Auto-required from rails_helper (helpers, matchers)
+├── models/             # Model specs (`type: :model` inferred from path)
+├── services/           # Service specs; mirror app/services/ tree
+└── requests/           # Request specs (aspirational — none yet)
+```
+
+Spec files mirror the source path: `app/services/pet_pocketbook/client.rb` → `spec/services/pet_pocketbook/client_spec.rb`. RSpec's `infer_spec_type_from_file_location!` picks the type from the path.
+
+### Idioms — the shape every spec should follow
+
+```ruby
+require "rails_helper"
+
+RSpec.describe PetPocketbook::Client do
+  subject(:client) { described_class.new }         # give the SUT a name
+
+  let(:upstream_url) { described_class::UPSTREAM_URL }  # lazy, memoized per example
+
+  describe "#fetch_schedule" do                    # method under test
+    context "when the upstream returns a valid schedule" do  # a specific state
+      before do
+        stub_request(:get, upstream_url)
+          .with(query: hash_including(:api_key))
+          .to_return(status: 200, body: '{"appointments":[]}',
+                     headers: { "Content-Type" => "application/json" })
+      end
+
+      it "returns an array" do                     # one assertion per behavior
+        expect(client.fetch_schedule).to eq([])
+      end
+    end
+
+    context "when the upstream returns 500" do
+      before { stub_request(:get, upstream_url).to_return(status: 500) }
+
+      it "raises UpstreamError with status 502" do
+        expect { client.fetch_schedule }
+          .to raise_error(described_class::UpstreamError) do |e|
+            expect(e.status).to eq(502)
+          end
+      end
+    end
+  end
+end
+```
+
+Conventions:
+
+- `describe` names a class or method (`described_class`, `".class_method"`, `"#instance_method"`).
+- `context` names a state or precondition ("when …", "with …", "without …").
+- `it` describes an observable behavior in one line. Prefer many small `it`s over one big one.
+- `subject(:name) { … }` for the system under test; `let(:name) { … }` for supporting values. Both are lazy and memoized per example.
+- `before` for setup that runs before each example. `before(:all)` only when you understand the transactional-fixture implications.
+- Assertions use `expect(actual).to matcher(expected)`. Common matchers: `eq`, `be`, `be_a`, `be_new_record`, `include`, `match`, `have_attributes`, `all`, `raise_error`.
+- For raised errors: `expect { … }.to raise_error(Klass, /msg regex/)` — or a block form as above to inspect the exception.
+- Mocking: `allow(obj).to receive(:method).and_return(value)`. Verify with `expect(obj).to have_received(:method)`. Prefer `instance_double(Klass)` over bare doubles so mistyped method names fail loudly (`verify_partial_doubles = true` is set).
+- HTTP: **always** use WebMock — `WebMock.disable_net_connect!(allow_localhost: true)` is on. Real requests to the PetPocketbook API will fail the suite. Match with `stub_request(:verb, url).with(query: …).to_return(…)` and assert with `a_request(:verb, url).with(…).to have_been_made`.
+- Randomization is on (`config.order = :random`). Don't rely on ordering between examples.
+
+### What to test where
+
+- **Pure functions / value builders** (e.g., `Appointment.from_upstream`, `ScheduleAppointmentValidator.error_message`) — table-driven `it` blocks with a range of raw inputs. No DB, no HTTP.
+- **Services with I/O** (e.g., `PetPocketbook::Client`, `ScheduleSeeder`) — inject a fake collaborator or stub HTTP. Do not hit the real upstream.
+- **Models** — associations, validations, and any custom `.from_*` / `#to_h` methods. Keep DB writes minimal; prefer `new_record?` assertions when the behavior doesn't require persistence.
+- **Controllers** — request specs (`type: :request`) that hit real routes and assert `response.status`, `response.parsed_body`. Cover the 4xx/5xx paths (`UpstreamError` → 502, validator failure → 400, missing date → 400) as much as the happy path.
+
+## Frontend testing (aspirational)
+
+**Vitest + React Testing Library + MSW.** No suite yet.
 - Start with `useScheduleMutation`: assert optimistic apply, rollback on error, and cache write on success.
 - Then component tests for the drag-and-drop drop targets using `@dnd-kit`'s testing utilities.
 
-When you add either, add the run command to root `package.json` (`npm test`) and to CI when CI lands.
+Add the run command to root `package.json` (`npm test`) and to CI when CI lands.
 
 ## Linting & formatting (aspirational)
 
@@ -248,10 +329,9 @@ Do **not** cargo-cult from these — they are stubs or known bugs from the READM
 
 - `Api::SchedulesController#update` currently writes to `Date.current`, ignoring the viewed date — this is **task 5**, the persistence bug.
 - `Api::SchedulesController#destroy` returns `501 Not Implemented` — **task 3**.
-- `PetPocketbook::Client#fetch_schedule` — **task 1**.
 - `ScheduleSeeder#call` — **task 2**.
 - `Schedule#replace_appointments`, `Schedule#appointment_records` — **task 4**.
-- `Appointment.from_upstream`, `Appointment.from_storage`, `Appointment#to_h` — **task 4**.
+- `Appointment.from_storage`, `Appointment#to_h` — remainder of **task 4**.
 
 See the task table in [`README.md`](README.md#heres-what-you-need-to-do) for scope.
 

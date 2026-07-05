@@ -1,0 +1,53 @@
+require "rails_helper"
+
+RSpec.describe Appointment, type: :model do
+  describe ".from_upstream" do
+    let(:raw) do
+      {
+        "pet" => { "name" => "Briar", "type" => "Hedgehog" },
+        "time" => "12:30 PM"
+      }
+    end
+
+    it "returns an unpersisted Appointment" do
+      appointment = described_class.from_upstream(raw)
+      expect(appointment).to be_a(Appointment)
+      expect(appointment).to be_new_record
+    end
+
+    it "maps pet.name to pet_name, pet.type to pet_type, and time" do
+      appointment = described_class.from_upstream(raw)
+      expect(appointment.pet_name).to eq("Briar")
+      expect(appointment.pet_type).to eq("Hedgehog")
+      expect(appointment.time).to eq("12:30 PM")
+    end
+
+    it "assigns a UUID external_id" do
+      expect(described_class.from_upstream(raw).external_id).to match(UUID_PATTERN)
+    end
+
+    it "assigns a fresh UUID on each call" do
+      first_id  = described_class.from_upstream(raw).external_id
+      second_id = described_class.from_upstream(raw).external_id
+      expect(first_id).not_to eq(second_id)
+    end
+
+    context "when the pet hash is missing" do
+      let(:raw) { { "time" => "9:00 AM" } }
+
+      it "leaves pet_name and pet_type nil (presence validation will catch it at save time)" do
+        appointment = described_class.from_upstream(raw)
+        expect(appointment.pet_name).to be_nil
+        expect(appointment.pet_type).to be_nil
+      end
+    end
+
+    context "when the time is missing" do
+      let(:raw) { { "pet" => { "name" => "Nova", "type" => "Cat" } } }
+
+      it "leaves time nil" do
+        expect(described_class.from_upstream(raw).time).to be_nil
+      end
+    end
+  end
+end

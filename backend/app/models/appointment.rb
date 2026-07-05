@@ -5,7 +5,12 @@ class Appointment < ApplicationRecord
   validates :pet_name, :pet_type, :time, presence: true
 
   def self.from_upstream(raw)
-    raise NotImplementedError
+    new(
+      external_id: SecureRandom.uuid,
+      pet_name: raw.dig("pet", "name"),
+      pet_type: raw.dig("pet", "type"),
+      time: raw["time"]
+    )
   end
 
   def self.from_storage(raw)
