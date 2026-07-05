@@ -31,7 +31,17 @@ module Api
     end
 
     def destroy
-      render json: { error: "Not implemented." }, status: :not_implemented
+      date = required_date_param
+      return unless date
+
+      schedule = Schedule.find_for_date(date)
+      unless schedule
+        render json: { error: "Schedule not found for date." }, status: :not_found
+        return
+      end
+
+      schedule.remove_appointment!(params[:appointment_id])
+      render json: schedule_payload(schedule)
     end
 
     private
