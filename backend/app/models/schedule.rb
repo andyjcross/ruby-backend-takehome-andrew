@@ -12,7 +12,7 @@ class Schedule < ApplicationRecord
   end
 
   def appointment_records
-    raise NotImplementedError
+    appointments.map(&:to_h)
   end
 
   def replace_appointments(appointment_values)
